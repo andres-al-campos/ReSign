@@ -1,7 +1,5 @@
 # ReSign
 
-Keep your vibe-coded iOS apps from expiring.
-
 [![Release](https://img.shields.io/github/v/release/andres-al-campos/ReSign?color=007ec6)](https://github.com/andres-al-campos/ReSign/releases/latest)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-5E5CE6?logo=apple&logoColor=white)
 [![License](https://img.shields.io/github/license/andres-al-campos/ReSign?color=2a8f3a)](LICENSE)
@@ -10,7 +8,7 @@ Keep your vibe-coded iOS apps from expiring.
 |:---:|:---:|
 | ![ReSign's menu bar popup: three apps, each with when it was built and when it expires](docs/watching.jpg) | ![Ansa rebuilding from the popup](docs/rebuilding.jpg) |
 
-An iOS app you build yourself stops opening when its signature runs out, which is a week on a free Apple account. ReSign is a Mac menu bar app that watches your Xcode projects. When an app runs out, ReSign rebuilds it and installs it on your iPhone.
+Sideloaded apps stop opening when their signature runs out. ReSign watches your Xcode projects from the menu bar and re‑signs each app with a fresh build as soon as it runs out. If Xcode has signed you out or your iPhone is out of reach, it warns you and rebuilds the app on its own as soon as it can.
 
 ## Why ReSign
 
