@@ -192,11 +192,13 @@ final class ProjectStore {
         // (no .xcodeproj on disk, project.yml still there) survives on the
         // yml's evidence rather than on isIOSProject's permissive
         // can't-read-the-pbxproj fallback.
+        // An entry whose folder is gone stays: the project may have moved, and
+        // refresh (which runs next) matches it by name and keeps its history
+        // and ignored flag, or drops it if nothing matches.
         projects = saved.filter {
-            ProjectDiscovery.isIOSCandidate(
-                dir: $0.projectPath.deletingLastPathComponent(),
-                xcodeprojURL: $0.projectPath
-            )
+            let dir = $0.projectPath.deletingLastPathComponent()
+            return !FileManager.default.fileExists(atPath: dir.path)
+                || ProjectDiscovery.isIOSCandidate(dir: dir, xcodeprojURL: $0.projectPath)
         }
     }
 }

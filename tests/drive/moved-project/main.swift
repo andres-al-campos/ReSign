@@ -39,5 +39,14 @@ MainActor.assumeIsolated {
            "rescannedProject(id:) must rescan before returning; got \(path ?? "nil")")
     expect(found?.lastBuiltAt != nil && found?.isHidden == true, "the moved project keeps its build history and ignored flag",
            "ProjectStore.refresh must carry state across a move (matchExisting falls back to the name)")
+
+    // The same move while ReSign isn't running: the next launch loads the
+    // saved list, whose path no longer exists, and has to match it anyway.
+    try! fm.moveItem(at: root.appending(path: "scan/_walled_garden"), to: root.appending(path: "scan/elsewhere"))
+    let relaunched = ProjectStore(storeURL: root.appending(path: "projects.json"), defaults: defaults)
+    let after = relaunched.projects.first { $0.name == "App" }
+    expect(after?.id == id, "a project moved while ReSign was closed keeps its entry at the next launch",
+           "ProjectStore.load must keep a saved entry whose folder is gone, so refresh can match it by name; got id \(after?.id.uuidString ?? "nil")")
+    expect(after?.isHidden == true, "…and stays ignored", "the entry was replaced by a fresh one; see ProjectStore.load")
 }
 exit(failures == 0 ? 0 : 1)

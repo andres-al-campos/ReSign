@@ -1,6 +1,6 @@
 # Watching projects
 
-Updated 2026-12-11 15:38, at 1.8.
+Updated 2026-12-11 16:03, at 1.8.
 
 ReSign lists every iOS project under the folder picked in Settings and keeps
 each one rebuilding, wherever it sits under that folder.
@@ -11,7 +11,7 @@ each one rebuilding, wherever it sits under that folder.
   `.xcodeproj`, or `project.yml` for a cleaned XcodeGen project.
 - A project moved or renamed under the scan folder keeps its build history,
   expiry and ignored flag. Every rebuild, timed or asked for, and Open Project
-  in Xcode look the project up on disk first, so a move never needs a relaunch.
+  in Xcode look the project up on disk first, so a move never needs a relaunch. A project moved while ReSign is closed is matched at the next launch the same way.
 - ↻ in the popup rescans by hand.
 
 ## How to get to it
