@@ -61,8 +61,7 @@ final class Scheduler {
         notifications.onOpenXcode = { [weak self] in self?.openXcodeAccounts() }
 
         notifications.onOpenProject = { [weak self] id in
-            guard let self,
-                  let project = self.store?.projects.first(where: { $0.id == id }) else { return }
+            guard let self, let project = self.store?.rescannedProject(id: id) else { return }
             // Opens the .xcodeproj/.xcworkspace in Xcode — lands the user in the
             // right project. macOS can't deep-link to the Signing tab.
             //
@@ -178,6 +177,8 @@ final class Scheduler {
     private func checkDueProjects() async {
         guard let store else { return }
         await checkXcodeCompatibility()
+        // Rescan so projects added since the last pass come due too.
+        try? store.refresh()
         // Projects waiting on the phone are rebuilt when it answers; retrying
         // them here would only repeat the "not reachable" notification.
         let due = store.projects.filter {
@@ -214,7 +215,7 @@ final class Scheduler {
     private func buildProject(id: UUID, clean: Bool = false, manual: Bool = false) async {
         guard let store, let notifications else { return }
         guard inFlight[id] == nil else { return }
-        guard let project = store.projects.first(where: { $0.id == id }) else { return }
+        guard let project = store.rescannedProject(id: id) else { return }
 
         // Clean & Retry: drop ReSign's stale DerivedData cache before rebuilding.
         if clean {

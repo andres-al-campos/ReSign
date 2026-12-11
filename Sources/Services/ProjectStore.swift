@@ -11,14 +11,20 @@ final class ProjectStore {
     /// Whether the signed-out banner should also turn the menu bar icon red.
     private(set) var signedOutNeedsAttention = false
 
-    private var storeURL: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = appSupport.appendingPathComponent("ReSign", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("projects.json")
-    }
+    private let storeURL: URL
+    private let defaults: UserDefaults
 
-    init() {
+    /// The defaults are for the app; tests pass their own so they never touch
+    /// the user's projects.json or scan folder.
+    init(storeURL: URL? = nil, defaults: UserDefaults = .standard) {
+        self.storeURL = storeURL ?? {
+            let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            return appSupport.appendingPathComponent("ReSign/projects.json")
+        }()
+        self.defaults = defaults
+        try? FileManager.default.createDirectory(
+            at: self.storeURL.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
         load()
         // Populate synchronously at init. Under macOS 26 the .task on a
         // MenuBarExtra label view does NOT fire, so we can't defer the initial
@@ -26,9 +32,17 @@ final class ProjectStore {
         try? refresh()
     }
 
+    /// The project as it is on disk now, for anything about to use its path.
+    /// A project moved or renamed since the last scan would otherwise fail with
+    /// "does not exist" until the next launch.
+    func rescannedProject(id: UUID) -> ManagedProject? {
+        try? refresh()
+        return projects.first { $0.id == id }
+    }
+
     /// Re-scans for projects, merging new ones in and preserving existing state.
     func refresh() throws {
-        guard let path = UserDefaults.standard.string(forKey: "scanPath"), !path.isEmpty else {
+        guard let path = defaults.string(forKey: "scanPath"), !path.isEmpty else {
             projects = []
             save()
             return
