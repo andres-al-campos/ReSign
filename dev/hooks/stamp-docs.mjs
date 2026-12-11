@@ -16,7 +16,7 @@
 //   time, so a Call moved between files keeps when it was made. A trailing "Applies *Name*." is
 //   ignored when comparing, so citing a principle doesn't restamp.
 // - A Call's "Applies *Name*." has to name a Principle, or the commit stops: one in the project's
-//   AGENTS.md or in the AGENTS.md of a folder above it (walled_garden/AGENTS.md for its apps).
+//   AGENTS.md or in the AGENTS.md of a folder above it (_walled_garden/AGENTS.md for its apps).
 //   Principles cascade: a shared one holds in each project below it unless that project's
 //   AGENTS.md refines it or names an exception. The doc-stamps lint checks this line by line too, but only
 //   here is a citation wrapped across two lines read whole.
@@ -105,7 +105,7 @@ const principleNames = (text) => entries(text).filter((e) => e.section === 'Prin
 // The Principles shared from above: every AGENTS.md in the folders above the project, nearest
 // first, as [file, names]. A worktree sits inside its project's main checkout, so the walk
 // starts above that checkout, not above the worktree. A file that is the project's own
-// AGENTS.md (walled_garden/AGENTS.md links to _template's) is skipped.
+// AGENTS.md (_walled_garden/AGENTS.md links to _template's) is skipped.
 function sharedPrinciples() {
   const common = tryGit('rev-parse', '--path-format=absolute', '--git-common-dir')?.trim();
   const root = common && path.basename(common) === '.git' ? path.dirname(common) : process.cwd();
