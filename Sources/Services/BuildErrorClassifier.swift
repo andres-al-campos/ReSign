@@ -12,6 +12,14 @@ enum BuildErrorClassifier {
     }
 
     static func classify(_ output: String) -> (message: String, kind: BuildErrorKind) {
+        // Warnings name paths, and a path can hold any pattern below: after a
+        // project folder was renamed, Xcode's stale-file warnings named
+        // ".../_CodeSignature" and a free-account install refusal read as
+        // "Code signing failed". A warning never fails a build, so it never
+        // decides why one failed.
+        let output = output.components(separatedBy: "\n")
+            .filter { !$0.contains("warning: ") }
+            .joined(separator: "\n")
         if output.contains("No Accounts") {
             return ("\(GlobalProblem.signedOut.title). \(GlobalProblem.signedOut.detail)", .signedOut)
         }

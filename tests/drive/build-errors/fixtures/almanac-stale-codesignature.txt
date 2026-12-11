@@ -1,0 +1,9 @@
+warning: Stale file '/Users/me/Code/old/Almanac/build/DerivedData/Build/Products/Debug-iphoneos/Almanac.app/_CodeSignature' is located outside of the allowed root paths.
+warning: Stale file '/Users/me/Code/old/Almanac/build/DerivedData/Build/Products/Debug-iphoneos/Almanac.app/embedded.mobileprovision' is located outside of the allowed root paths.
+** BUILD SUCCEEDED **
+→ Installing to device 00008110-001A2B3C4D5E6F70
+error: install refused — this device already holds the maximum number of
+       apps allowed by a free Apple ID (3). Delete one of your other
+       self-built apps from the phone, then re-run ./build.sh. A paid
+       Apple Developer account removes the limit. The signed .app is at
+       build/Almanac.app if you would rather install it from Xcode.

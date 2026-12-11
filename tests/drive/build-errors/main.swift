@@ -51,6 +51,16 @@ expect("a compiler error leaves out the source lines under it",
 if BuildErrorClassifier.classify("/a/B.swift:3:5: error: cannot find 'x' in scope\n    let y = x\n").message.contains("let y") {
     failures += 1; print("  ✗ compiler error swallowed the source line under it")
 }
+// Almanac's build.sh on 2026-12-11, the first build after its folder was
+// renamed: Xcode warned about the old path's _CodeSignature folder.
+let staleSignature = BuildErrorClassifier.classify(fixture("almanac-stale-codesignature.txt")).message
+expect("a warning naming _CodeSignature doesn't read as a signing failure",
+       staleSignature, contains: "maximum number of apps allowed by a free Apple ID")
+// The saved log is what "Show log" opens, so it keeps the fix too.
+let filter = BuildOutputFilter()
+let shownLog = BuildOutputFilter.extractErrors(
+    from: filter.feed(fixture("almanac-stale-codesignature.txt")) + filter.flush())
+expect("the saved error log keeps a script error's indented fix", shownLog, contains: "Delete one of your other")
 expect("no message at all falls back to the generic line",
        BuildErrorClassifier.classify("** BUILD FAILED **\n").message, contains: "Check the build log")
 

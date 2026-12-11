@@ -1,6 +1,6 @@
 # Build failure messages
 
-Updated 2026-11-16 23:40, at 1.7.
+Updated 2026-12-11 15:43, at 1.8.
 
 When a rebuild fails, ReSign's message says what went wrong and how to fix it,
 and labels the failure Build or Install.
@@ -17,6 +17,10 @@ and labels the failure Build or Install.
   the fix is, so a generic devicectl line above it (like error 3002) isn't
   the message.
 - A failure after the script prints "Installing to …" is labelled Install.
+- Warnings never decide the cause: a warning that names a path like
+  `…/_CodeSignature` doesn't read as a signing failure.
+- The saved build log keeps a build.sh error's indented lines too, so the fix
+  is in the log as well as the message.
 
 ## How to get to it
 
@@ -31,6 +35,10 @@ phase for each.
 
 ## Gotchas
 
+- Renaming a project's folder leaves Xcode warning about every file its build
+  cache made under the old path. Those warnings name `_CodeSignature` and
+  `embedded.mobileprovision`; matching patterns against them mislabelled a
+  free-account install refusal as "Code signing failed".
 - devicectl's locked error names a `DeveloperDiskImages` path, so the locked
   check must come before the disk-image one or it reads as "iOS too new".
 - The install marker is the shared "Installing to " prefix: `_template` prints

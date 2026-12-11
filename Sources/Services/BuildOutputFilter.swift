@@ -14,6 +14,8 @@ import Foundation
 final class BuildOutputFilter {
     private var buffer = ""
     private var droppingContinuation = false
+    /// Inside a build.sh error, whose indented lines hold the fix.
+    private var inScriptError = false
     private var seenSigningIdentities: Set<String> = []
 
     /// Feeds a chunk of raw xcodebuild output. Returns the compact version,
@@ -54,6 +56,7 @@ final class BuildOutputFilter {
         // Always keep blank separator lines between kept content, but not
         // the ones padding dropped blocks.
         if trimmed.isEmpty {
+            inScriptError = false
             if droppingContinuation { return nil }
             return ""
         }
@@ -66,6 +69,9 @@ final class BuildOutputFilter {
             droppingContinuation = false
             // fall through to evaluate this line fresh
         }
+
+        if inScriptError, line.first?.isWhitespace == true { return line }
+        inScriptError = line.hasPrefix("error:")
 
         // Always-keep patterns (high-signal): errors, warnings, notes, banners,
         // our own phase markers, signing metadata, install results.
@@ -259,11 +265,16 @@ final class BuildOutputFilter {
 
     /// Extracts only error-relevant lines from a filtered build log.
     static func extractErrors(from log: String) -> String {
-        let lines = log.components(separatedBy: "\n")
-        let result = lines.filter { line in
+        var result: [String] = []
+        // A build.sh error starts its line and goes on in indented lines that
+        // hold the fix, as BuildErrorClassifier reads it too.
+        var inScriptError = false
+        for line in log.components(separatedBy: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.isEmpty { return false }
-            return isDiagnostic(trimmed, marker: "error:") || trimmed.contains("warning:")
+            if trimmed.isEmpty { inScriptError = false; continue }
+            if inScriptError, line.hasPrefix(" ") { result.append(line); continue }
+            inScriptError = line.hasPrefix("error:")
+            if isDiagnostic(trimmed, marker: "error:") || trimmed.contains("warning:") { result.append(line) }
         }
         let extracted = result.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return extracted.isEmpty ? log : extracted
