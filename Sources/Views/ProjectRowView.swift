@@ -37,6 +37,7 @@ struct ProjectRowView: View {
                     }
                     .buttonStyle(.plain)
                     .help("Cancel build")
+                    .accessibilityLabel("Cancel build")
                 }
                 .frame(height: 28)
             } else {
