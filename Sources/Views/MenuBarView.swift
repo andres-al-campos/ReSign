@@ -383,6 +383,15 @@ private struct ProjectCardRow: View {
                     onTap()
                 }
             }
+            // The swipe's action without a swipe: a right-click, or VoiceOver's actions.
+            .contextMenu {
+                Button(project.isHidden ? "Watch" : "Ignore") { onToggleHidden() }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(isExpanded ? "Hides the build log" : "Shows the build log")
+            .accessibilityAction { onTap() }
+            .accessibilityAction(named: project.isHidden ? "Watch" : "Ignore") { onToggleHidden() }
     }
 
     @ViewBuilder
@@ -497,6 +506,7 @@ private struct CopyLogButton: View {
         }
         .buttonStyle(.plain)
         .help(justCopied ? "Copied" : "Copy log")
+        .accessibilityLabel(justCopied ? "Copied" : "Copy log")
     }
 }
 
@@ -525,6 +535,7 @@ private struct HeaderButton: View {
         .foregroundStyle(isHovered ? .primary : .secondary)
         .onHover { isHovered = $0 }
         .help(help)
+        .accessibilityLabel(help)
     }
 }
 
