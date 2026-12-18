@@ -12,7 +12,24 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 # What the push carries, from the refs git passes on stdin. A remote commit we don't have
 # reads as "?", which counts as code, so an unknown range runs the suite.
 zero=0000000000000000000000000000000000000000
-changed=$(while read -r _ local _ remote; do
+refs=$(cat)
+
+# Only the finished product reaches a remote (global AGENTS.md, "Plans"). Every outgoing commit
+# is read, not just the net diff, since a file added and later deleted still sits in history.
+process=$(printf '%s\n' "$refs" | while read -r _ local _ remote; do
+  [ -z "$local" ] || [ "$local" = $zero ] && continue
+  if [ "$remote" = $zero ]; then git log --format= --name-only "$local" --not --remotes -- designs plans 2>/dev/null
+  else git log --format= --name-only "$remote..$local" -- designs plans 2>/dev/null; fi
+done | sort -u)
+if [ -n "$process" ]; then
+  echo "pre-push: nothing was pushed, because these commits carry process files, which stay local:" >&2
+  printf '  %s\n' $process >&2
+  echo "Take them out of the unpushed commits (git rebase -i, or git filter-repo --path designs --path plans --invert-paths --force), keep designs/ and plans/ in .gitignore, then push again." >&2
+  exit 1
+fi
+
+changed=$(printf '%s\n' "$refs" | while read -r _ local _ remote; do
+  [ -z "$local" ] && continue
   [ "$local" = $zero ] && continue
   if [ "$remote" = $zero ]; then git log --format= --name-only "$local" --not --remotes 2>/dev/null || echo "?"
   else git diff --name-only "$remote" "$local" 2>/dev/null || echo "?"; fi
