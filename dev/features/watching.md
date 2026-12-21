@@ -1,6 +1,6 @@
 # Watching projects
 
-Updated 2026-12-14 19:02, at 1.8.
+Updated 2026-12-20 20:22, at 1.8.
 
 ReSign lists every iOS project under the folder picked in Settings and keeps
 each one rebuilding, wherever it sits under that folder.
@@ -25,6 +25,11 @@ Pick the folder in Settings → scan folder. The popup lists what it found.
 `./build.sh drive moved-project` builds the project store alone against a
 scratch folder and scratch settings, renames the project's parent folder, and
 observes that the next build uses the new path with the history kept.
+
+`./build.sh drive popup-focus` renders the real popup off-screen with a scratch project
+list, and observes that it opens with nothing focused each time, so no focus ring shows
+before a key is pressed, while Tab's key view step still reaches a control. A real Tab is by
+hand: the drive's window can't become key.
 
 ## Gotchas
 
