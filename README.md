@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="Sources/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="">
+
 # ReSign
 
 **Keep your vibe-coded iOS apps from expiring.**
