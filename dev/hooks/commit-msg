@@ -1,0 +1,17 @@
+#!/bin/sh
+# Refuses a Fixes: line that can't be counted: one naming no commit here, or one outside the
+# message's last block, where git doesn't read it as a trailer. Written by codecraft's
+# git-hooks/sync.sh.
+written=$(grep -c '^Fixes:' "$1")
+[ "$written" = 0 ] && exit 0
+parsed=$(git interpret-trailers --parse "$1" | sed -n 's/^Fixes: *//p')
+if [ "$(printf '%s\n' "$parsed" | grep -c .)" != "$written" ]; then
+  echo "commit-msg: git can't read the Fixes: line. Put it in the last block of the message, after a blank line, next to any Co-Authored-By line, with no blank line between them."
+  exit 1
+fi
+printf '%s\n' "$parsed" | while read -r hash _; do
+  [ "$hash" = unknown ] && continue
+  printf '%s' "$hash" | grep -qE '^[0-9a-f]{7,40}$' && git cat-file -e "$hash^{commit}" 2>/dev/null && continue
+  echo "commit-msg: Fixes: $hash names no commit in this repo. Find it with git log or git blame and write: Fixes: <hash> (<subject>). If you can't find it, write: Fixes: unknown"
+  exit 1
+done
