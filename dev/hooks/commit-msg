@@ -1,17 +1,30 @@
 #!/bin/sh
-# Refuses a Fixes: line that can't be counted: one naming no commit here, or one outside the
-# message's last block, where git doesn't read it as a trailer. Written by codecraft's
-# git-hooks/sync.sh.
-written=$(grep -c '^Fixes:' "$1")
+# Holds a bug fix to two lines: Fixes: names the commit that broke it, and Check: names what
+# stops it coming back. Refuses lines that can't be counted: a commit or file that isn't here,
+# or a line outside the message's last block, where git doesn't read it as a trailer.
+# Written by codecraft's git-hooks/sync.sh.
+written=$(grep -cE '^(Fixes|Check):' "$1")
 [ "$written" = 0 ] && exit 0
-parsed=$(git interpret-trailers --parse "$1" | sed -n 's/^Fixes: *//p')
-if [ "$(printf '%s\n' "$parsed" | grep -c .)" != "$written" ]; then
-  echo "commit-msg: git can't read the Fixes: line. Put it in the last block of the message, after a blank line, next to any Co-Authored-By line, with no blank line between them."
-  exit 1
-fi
-printf '%s\n' "$parsed" | while read -r hash _; do
+stop() { echo "commit-msg: $1"; exit 1; }
+trailers=$(git interpret-trailers --parse "$1" | grep -E '^(Fixes|Check):')
+[ "$(printf '%s\n' "$trailers" | grep -c .)" = "$written" ] ||
+  stop "git can't read the Fixes: or Check: line. Put both in the last block of the message, after a blank line, next to any Co-Authored-By line, with no blank line between them."
+
+printf '%s\n' "$trailers" | sed -n 's/^Fixes: *//p' | while read -r hash _; do
   [ "$hash" = unknown ] && continue
   printf '%s' "$hash" | grep -qE '^[0-9a-f]{7,40}$' && git cat-file -e "$hash^{commit}" 2>/dev/null && continue
-  echo "commit-msg: Fixes: $hash names no commit in this repo. Find it with git log or git blame and write: Fixes: <hash> (<subject>). If you can't find it, write: Fixes: unknown"
-  exit 1
-done
+  stop "Fixes: $hash names no commit in this repo. Find it with git log or git blame and write: Fixes: <hash> (<subject>). If you can't find it, write: Fixes: unknown"
+done || exit 1
+
+case "$trailers" in *Fixes:*) ;; *) exit 0 ;; esac
+case "$trailers" in *Check:*) ;; *)
+  stop "this fixes a bug but doesn't say what stops it coming back. Add a check that fails with the bug in place, then write: Check: <its file>. If only a person can catch it, write: Check: none, <why>" ;;
+esac
+printf '%s\n' "$trailers" | sed -n 's/^Check: *//p' | while read -r file why; do
+  case "$file" in
+    none|none,) [ -n "$why" ] && continue
+      stop "Check: none needs its reason. Write: Check: none, <why no check can catch this>" ;;
+  esac
+  git cat-file -e ":$file" 2>/dev/null && continue
+  stop "Check: $file isn't a file in this commit or the repo. Give its path from the repo's root, and git add it if it's new."
+done || exit 1
