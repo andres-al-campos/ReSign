@@ -2,9 +2,13 @@ import Foundation
 
 /// Reads a failed build's output and says what went wrong and how to fix it.
 enum BuildErrorClassifier {
-    static let lostPhoneMessage = "Lost the connection to your iPhone during install. Unlock it and make sure it's on the same Wi-Fi as this Mac. ReSign rebuilds when it's back."
+    static func lostPhoneMessage(_ phone: String) -> String {
+        "\(phone) lost the connection during install. Unlock it and make sure it's on the same Wi-Fi as this Mac. ReSign rebuilds when it's back."
+    }
 
-    static let lockedPhoneMessage = "Your iPhone is locked. Unlock it, and ReSign rebuilds the app on its own. Keep it unlocked until that's done."
+    static func lockedPhoneMessage(_ phone: String) -> String {
+        "\(phone) is locked. Unlock it, and ReSign rebuilds the app on its own. Keep it unlocked until that's done."
+    }
 
     /// The build.sh scripts print "Installing to …" before the device install:
     /// "→ Installing to device <id>" (_template) or "Installing to the phone…"
@@ -13,7 +17,7 @@ enum BuildErrorClassifier {
         output.contains("Installing to ") ? .deviceInstall : .xcodebuild
     }
 
-    static func classify(_ output: String) -> (message: String, kind: BuildErrorKind) {
+    static func classify(_ output: String, phone: String = DeviceInfo.onlyPhone) -> (message: String, kind: BuildErrorKind) {
         // Warnings name paths, and a path can hold any pattern below: after a
         // project folder was renamed, Xcode's stale-file warnings named
         // ".../_CodeSignature" and a free-account install refusal read as
@@ -30,7 +34,7 @@ enum BuildErrorClassifier {
         if output.contains("unable to locate a device")
             || output.contains("connection to this device could not be established")
             || output.contains("NWError") {
-            return (lostPhoneMessage, .deviceUnreachable)
+            return (lostPhoneMessage(phone), .deviceUnreachable)
         }
         if output.contains("No profiles for") || output.contains("no provisioning profiles") {
             return ("No provisioning profile found. Open the project in Xcode and build it once manually to create a profile.", .projectSigning)
@@ -63,7 +67,7 @@ enum BuildErrorClassifier {
         // names a DeveloperDiskImages path and would read as "iOS too new".
         // "the iPhone is locked" is how Ansa's build.sh words it.
         if output.contains("DeviceLocked") || output.contains("The device is locked") || output.contains("the iPhone is locked") {
-            return (lockedPhoneMessage, .deviceLocked)
+            return (lockedPhoneMessage(phone), .deviceLocked)
         }
         // A newer iOS than the installed Xcode knows about: devicectl can't
         // find a matching Developer Disk Image to mount, so the install fails

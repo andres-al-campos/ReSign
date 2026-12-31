@@ -23,7 +23,7 @@ enum BuildRunner {
             // Fail here rather than after a full compile dies at install.
             guard await DeviceLocator.isReachable(device.id) else {
                 try Task.checkCancellation()
-                return (.failure(phase: .deviceNotFound, message: "Your iPhone isn't reachable. Unlock it and make sure it's on the same Wi-Fi as this Mac. ReSign rebuilds when it's back.", kind: .deviceUnreachable), fullLog.value)
+                return (.failure(phase: .deviceNotFound, message: "\(device.label) isn't reachable. Unlock it and make sure it's on the same Wi-Fi as this Mac. ReSign rebuilds when it's back.", kind: .deviceUnreachable), fullLog.value)
             }
         } catch is CancellationError {
             return (.cancelled, fullLog.value)
@@ -40,9 +40,9 @@ enum BuildRunner {
         if let buildScript = projectBuildScript(for: project) {
             do { try Task.checkCancellation() } catch { return (.cancelled, fullLog.value) }
             if let delegated = await runProjectBuildScript(
-                buildScript, project: project, deviceID: device.id, append: append
+                buildScript, project: project, device: device, append: append
             ) {
-                return (await blamingLostPhone(delegated, deviceID: device.id), fullLog.value)
+                return (await blamingLostPhone(delegated, device: device), fullLog.value)
             }
             append("\n(build.sh did not produce a signed .app — falling back to xcodebuild)\n\n")
         }
@@ -83,7 +83,7 @@ enum BuildRunner {
         }
 
         guard buildResult.exitCode == 0 else {
-            let classified = BuildErrorClassifier.classify(buildResult.output)
+            let classified = BuildErrorClassifier.classify(buildResult.output, phone: device.label)
             return (.failure(phase: .xcodebuild, message: classified.message, kind: classified.kind), fullLog.value)
         }
 
@@ -124,15 +124,15 @@ enum BuildRunner {
                 // profile rather than inferring it from the log marker alone.
                 msg = isFreeProvisioning(appPath: appPath) == true
                     ? "Free Apple ID limit reached — a free account allows only 3 apps installed per device at a time. Delete another ReSign-installed app from your phone, then rebuild."
-                    : BuildErrorClassifier.classify(installResult.output).message
-            } else if case let refused = BuildErrorClassifier.classify(installResult.output), refused.kind == .deviceLocked {
-                return (await blamingLostPhone(.failure(phase: .deviceInstall, message: refused.message, kind: refused.kind), deviceID: device.id), fullLog.value)
+                    : BuildErrorClassifier.classify(installResult.output, phone: device.label).message
+            } else if case let refused = BuildErrorClassifier.classify(installResult.output, phone: device.label), refused.kind == .deviceLocked {
+                return (await blamingLostPhone(.failure(phase: .deviceInstall, message: refused.message, kind: refused.kind), device: device), fullLog.value)
             } else if installResult.output.contains("not found") {
                 msg = "Device lost during install. Make sure your phone stays unlocked."
             } else {
                 msg = String(installResult.output.suffix(300))
             }
-            return (await blamingLostPhone(.failure(phase: .deviceInstall, message: msg), deviceID: device.id), fullLog.value)
+            return (await blamingLostPhone(.failure(phase: .deviceInstall, message: msg), device: device), fullLog.value)
         }
 
         // Read actual profile expiration date
@@ -162,7 +162,7 @@ enum BuildRunner {
     private static func runProjectBuildScript(
         _ script: URL,
         project: ManagedProject,
-        deviceID: String,
+        device: DeviceInfo,
         append: @Sendable @escaping (String) -> Void
     ) async -> BuildResult? {
         append("Builder: build.sh (\(script.path))\n")
@@ -175,7 +175,7 @@ enum BuildRunner {
             // Scripts that don't recognize --device should ignore unknown flags;
             // if one hard-fails on it, the staged-.app check below still gates us.
             result = try await run(
-                ["bash", script.path, "--device", deviceID],
+                ["bash", script.path, "--device", device.id],
                 cwd: repoRoot,
                 onOutput: append
             )
@@ -210,7 +210,7 @@ enum BuildRunner {
                     kind: .generic
                 )
             }
-            let classified = BuildErrorClassifier.classify(result.output)
+            let classified = BuildErrorClassifier.classify(result.output, phone: device.label)
             let phase = BuildErrorClassifier.phase(of: result.output)
             return .failure(phase: phase, message: classified.message, kind: classified.kind)
         }
@@ -291,10 +291,10 @@ enum BuildRunner {
     /// errors, some as generic as "Failed to install the app" (3002). Rather
     /// than chase the wording, ask the phone: if it no longer answers, the
     /// install failed because it left.
-    private static func blamingLostPhone(_ result: BuildResult, deviceID: String) async -> BuildResult {
+    private static func blamingLostPhone(_ result: BuildResult, device: DeviceInfo) async -> BuildResult {
         guard case .failure(.deviceInstall, _, let kind) = result, kind != .deviceUnreachable,
-              await !DeviceLocator.isReachable(deviceID) else { return result }
-        return .failure(phase: .deviceInstall, message: BuildErrorClassifier.lostPhoneMessage, kind: .deviceUnreachable)
+              await !DeviceLocator.isReachable(device.id) else { return result }
+        return .failure(phase: .deviceInstall, message: BuildErrorClassifier.lostPhoneMessage(device.label), kind: .deviceUnreachable)
     }
 
     private static func run(

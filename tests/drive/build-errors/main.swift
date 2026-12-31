@@ -19,6 +19,7 @@ expect("a script's own locked message reads as locked",
 expect("…and is waited on, not left for the user to rebuild",
        "\(BuildErrorClassifier.classify(ansaLocked).kind)", contains: "deviceLocked")
 // The same script stopping for a reason ReSign has no message of its own for.
+expect("…by name when there are several", BuildErrorClassifier.classify(ansaLocked, phone: "Test iPhone").message, contains: "Test iPhone is locked")
 let ansaOther = ansaLocked.replacingOccurrences(of: "the iPhone is locked", with: "no room left")
 expect("script's own die() message is surfaced",
        BuildErrorClassifier.classify(ansaOther).message, contains: "Install failed: no room left.")

@@ -29,7 +29,8 @@ enum DeviceLocator {
     }
 
     static func findDevice(preferredID: String?) async throws -> DeviceInfo {
-        let devices = try await findAllDevices()
+        var devices = try await findAllDevices()
+        if devices.count > 1 { for i in devices.indices { devices[i].label = devices[i].name } }
         guard !devices.isEmpty else { throw DeviceLocatorError.noDeviceFound }
 
         if let preferredID, !preferredID.isEmpty,

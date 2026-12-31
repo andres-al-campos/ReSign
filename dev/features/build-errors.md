@@ -1,6 +1,6 @@
 # Build failure messages
 
-Updated 2026-12-31 09:29, at 1.9.
+Updated 2026-12-31 16:12, at 1.9.
 
 When a rebuild fails, ReSign's message says what went wrong and how to fix it,
 and labels the failure Build or Install.
@@ -20,6 +20,7 @@ and labels the failure Build or Install.
 - A build refused because the iPhone is locked waits, and runs by itself once it's unlocked. ReSign asks
   the phone for 5 minutes, then again when it rejoins Wi-Fi and every 2 hours. Applies *It picks up on
   its own*.
+- Messages say "Your iPhone", or the phone's name when devicectl lists several.
 - Warnings never decide the cause: a warning that names a path like
   `…/_CodeSignature` doesn't read as a signing failure.
 - The saved build log keeps a build.sh error's indented lines too, so the fix
