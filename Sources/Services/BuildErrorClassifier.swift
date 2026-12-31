@@ -4,7 +4,7 @@ import Foundation
 enum BuildErrorClassifier {
     static let lostPhoneMessage = "Lost the connection to your iPhone during install. Unlock it and make sure it's on the same Wi-Fi as this Mac. ReSign rebuilds when it's back."
 
-    static let lockedPhoneMessage = "iPhone is locked. Unlock it, and ReSign rebuilds the app on its own. Keep it unlocked until that's done."
+    static let lockedPhoneMessage = "Your iPhone is locked. Unlock it, and ReSign rebuilds the app on its own. Keep it unlocked until that's done."
 
     /// The build.sh scripts print "Installing to …" before the device install:
     /// "→ Installing to device <id>" (_template) or "Installing to the phone…"
