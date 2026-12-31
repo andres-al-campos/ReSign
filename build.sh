@@ -217,7 +217,8 @@ else
     # xcodebuild registers the app at this temporary path, and the record outlives the folder.
     # macOS could then look for ReSign's icon in a copy that's gone.
     LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-    "$LSREGISTER" -u "$APP_PATH" 2>/dev/null || true
+    # By its real path: mktemp gives /var/…, macOS records /private/var/…, and -u matches the text.
+    "$LSREGISTER" -u "$(cd "$DERIVED_DATA" && pwd -P)${APP_PATH#"$DERIVED_DATA"}" 2>/dev/null || true
     echo "✓ Staged: $OUT_DIR/$APP_NAME.app"
 
     # no-install: stop here with the artifact staged (used by release.sh).
