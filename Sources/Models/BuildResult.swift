@@ -27,6 +27,9 @@ enum BuildErrorKind {
     /// The phone dropped off the network, before or during install. Nothing to
     /// fix in the project → queued and rebuilt when the phone is back.
     case deviceUnreachable
+    /// The phone answered but refused the install because it's locked → queued
+    /// and rebuilt once it says it's unlocked.
+    case deviceLocked
     /// Anything else; the user should read the log.
     case generic
 }

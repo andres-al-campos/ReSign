@@ -1,6 +1,6 @@
 # Build failure messages
 
-Updated 2026-12-11 15:43, at 1.8.
+Updated 2026-12-31 09:29, at 1.9.
 
 When a rebuild fails, ReSign's message says what went wrong and how to fix it,
 and labels the failure Build or Install.
@@ -17,6 +17,9 @@ and labels the failure Build or Install.
   the fix is, so a generic devicectl line above it (like error 3002) isn't
   the message.
 - A failure after the script prints "Installing to …" is labelled Install.
+- A build refused because the iPhone is locked waits, and runs by itself once it's unlocked. ReSign asks
+  the phone for 5 minutes, then again when it rejoins Wi-Fi and every 2 hours. Applies *It picks up on
+  its own*.
 - Warnings never decide the cause: a warning that names a path like
   `…/_CodeSignature` doesn't read as a signing failure.
 - The saved build log keeps a build.sh error's indented lines too, so the fix
@@ -32,6 +35,10 @@ The message shows on the project row and in the notification.
 `./build.sh drive build-errors` compiles the classifier alone and runs it on
 saved outputs in `tests/drive/build-errors/fixtures/`. It observes the message and
 phase for each.
+
+`./build.sh drive locked-phone` runs the real scheduler on a scratch project against a stand-in `xcrun`
+whose phone is locked. It observes one refused install, no retry while locked, and a rebuild after the
+unlock. A real locked iPhone is by hand.
 
 ## Gotchas
 

@@ -11,6 +11,9 @@ final class Scheduler {
     /// Projects whose build failed because the phone wasn't reachable. Rebuilt
     /// as soon as it answers again.
     private var waitingOnPhone: Set<UUID> = []
+    /// Projects whose install was refused because the phone was locked. Rebuilt
+    /// once it's unlocked: answering isn't enough, a locked phone answers too.
+    private var waitingOnUnlock: Set<UUID> = []
     private var closeWatch: Task<Void, Never>?
     private var inFlight: [UUID: Task<Void, Never>] = [:]
     private weak var store: ProjectStore?
@@ -182,7 +185,8 @@ final class Scheduler {
         // Projects waiting on the phone are rebuilt when it answers; retrying
         // them here would only repeat the "not reachable" notification.
         let due = store.projects.filter {
-            $0.isDue && !$0.isBuilding && !$0.isHidden && !waitingOnPhone.contains($0.id)
+            $0.isDue && !$0.isBuilding && !$0.isHidden
+                && !waitingOnPhone.contains($0.id) && !waitingOnUnlock.contains($0.id)
         }
         for project in due {
             await buildProject(id: project.id)
@@ -273,6 +277,7 @@ final class Scheduler {
                 self.inFlight.removeValue(forKey: projectID)
                 self.pendingRetry.remove(projectID)
                 self.waitingOnPhone.remove(projectID)
+                self.waitingOnUnlock.remove(projectID)
 
                 switch result {
                 case .success(_, let profileExpiresAt):
@@ -312,6 +317,12 @@ final class Scheduler {
                         self.waitingOnPhone.insert(projectID)
                         if manual { self.watchPhoneClosely() }
                         notifications.sendFailureNotification(project: project, message: message)
+                    case .deviceLocked:
+                        self.waitingOnUnlock.insert(projectID)
+                        // Automatic builds too: the phone is connected, so its
+                        // unlock may not announce anything on Wi-Fi.
+                        self.watchPhoneClosely()
+                        notifications.sendFailureNotification(project: project, message: message)
                     case .generic:
                         notifications.sendFailureNotification(project: project, message: message)
                     }
@@ -325,14 +336,14 @@ final class Scheduler {
         inFlight[id] = task
     }
 
-    /// After a manual build loses the phone, probe back to back for 5 minutes:
+    /// After a manual build loses the phone, or any build finds it locked, probe back to back for 5 minutes:
     /// most drops are a Wi-Fi blip or a locked phone and resolve in that window.
     /// A probe takes ~12s when the phone is away, so this checks about every 14s.
     private func watchPhoneClosely() {
         guard closeWatch == nil else { return }
         closeWatch = Task { [weak self] in
             let deadline = Date.now.addingTimeInterval(5 * 60)
-            while let self, !self.waitingOnPhone.isEmpty, Date.now < deadline {
+            while let self, !(self.waitingOnPhone.isEmpty && self.waitingOnUnlock.isEmpty), Date.now < deadline {
                 await self.checkPhoneReturned()
                 try? await Task.sleep(for: .seconds(2))
             }
@@ -342,20 +353,24 @@ final class Scheduler {
 
     /// Called on a Bonjour announcement, during the close watch, and every 2 hours. Probes only while
     /// a build waits on the phone and nothing is building (a running build is
-    /// already using it). Returns false only when the probe found no phone.
+    /// already using it). Returns false when the probe found no phone, or one still locked with a build waiting on that.
     @discardableResult
     private func checkPhoneReturned() async -> Bool {
-        guard !waitingOnPhone.isEmpty, inFlight.isEmpty else { return true }
+        guard !(waitingOnPhone.isEmpty && waitingOnUnlock.isEmpty), inFlight.isEmpty else { return true }
         let preferredID = UserDefaults.standard.string(forKey: "selectedDeviceID")
         guard let device = try? await DeviceLocator.findDevice(preferredID: preferredID),
               await DeviceLocator.isReachable(device.id) else { return false }
         // Same rule as the sign-in retry: an ignored project doesn't wake up.
-        let toRetry = waitingOnPhone
+        var toRetry = waitingOnPhone
         waitingOnPhone.removeAll()
+        if !waitingOnUnlock.isEmpty, await DeviceLocator.isUnlocked(device.id) {
+            toRetry.formUnion(waitingOnUnlock)
+            waitingOnUnlock.removeAll()
+        }
         for id in toRetry where store?.projects.first(where: { $0.id == id })?.isHidden != true {
             await buildProject(id: id)
         }
-        return true
+        return waitingOnUnlock.isEmpty
     }
 
     /// Xcode doesn't announce a sign-in, so it has to be polled for: every 2s

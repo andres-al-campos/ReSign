@@ -4,6 +4,8 @@ import Foundation
 enum BuildErrorClassifier {
     static let lostPhoneMessage = "Lost the connection to your iPhone during install. Unlock it and make sure it's on the same Wi-Fi as this Mac. ReSign rebuilds when it's back."
 
+    static let lockedPhoneMessage = "iPhone is locked. Unlock it, and ReSign rebuilds the app on its own. Keep it unlocked until that's done."
+
     /// The build.sh scripts print "Installing to …" before the device install:
     /// "→ Installing to device <id>" (_template) or "Installing to the phone…"
     /// (ios-template).
@@ -59,8 +61,9 @@ enum BuildErrorClassifier {
         // The phone is locked, so iOS won't mount the developer disk image.
         // Checked before the disk-image pattern below: devicectl's locked error
         // names a DeveloperDiskImages path and would read as "iOS too new".
-        if output.contains("DeviceLocked") || output.contains("The device is locked") {
-            return ("iPhone is locked. Unlock it, keep it unlocked until the install finishes, and rebuild.", .generic)
+        // "the iPhone is locked" is how Ansa's build.sh words it.
+        if output.contains("DeviceLocked") || output.contains("The device is locked") || output.contains("the iPhone is locked") {
+            return (lockedPhoneMessage, .deviceLocked)
         }
         // A newer iOS than the installed Xcode knows about: devicectl can't
         // find a matching Developer Disk Image to mount, so the install fails

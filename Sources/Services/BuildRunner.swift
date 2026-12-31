@@ -125,6 +125,8 @@ enum BuildRunner {
                 msg = isFreeProvisioning(appPath: appPath) == true
                     ? "Free Apple ID limit reached — a free account allows only 3 apps installed per device at a time. Delete another ReSign-installed app from your phone, then rebuild."
                     : BuildErrorClassifier.classify(installResult.output).message
+            } else if case let refused = BuildErrorClassifier.classify(installResult.output), refused.kind == .deviceLocked {
+                return (await blamingLostPhone(.failure(phase: .deviceInstall, message: refused.message, kind: refused.kind), deviceID: device.id), fullLog.value)
             } else if installResult.output.contains("not found") {
                 msg = "Device lost during install. Make sure your phone stays unlocked."
             } else {

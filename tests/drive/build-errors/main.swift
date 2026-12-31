@@ -14,9 +14,15 @@ func fixture(_ name: String) -> String {
 
 // Ansa's build.sh on 2026-10-19: install refused because the phone was locked.
 let ansaLocked = fixture("ansa-locked.txt")
+expect("a script's own locked message reads as locked",
+       BuildErrorClassifier.classify(ansaLocked).message, contains: "iPhone is locked")
+expect("…and is waited on, not left for the user to rebuild",
+       "\(BuildErrorClassifier.classify(ansaLocked).kind)", contains: "deviceLocked")
+// The same script stopping for a reason ReSign has no message of its own for.
+let ansaOther = ansaLocked.replacingOccurrences(of: "the iPhone is locked", with: "no room left")
 expect("script's own die() message is surfaced",
-       BuildErrorClassifier.classify(ansaLocked).message, contains: "Install failed: the iPhone is locked.")
-expect("…with its fix", BuildErrorClassifier.classify(ansaLocked).message, contains: "Unlock it and keep it unlocked")
+       BuildErrorClassifier.classify(ansaOther).message, contains: "Install failed: no room left.")
+expect("…with its fix", BuildErrorClassifier.classify(ansaOther).message, contains: "Unlock it and keep it unlocked")
 expect("ios-template's \"Installing to the phone…\" is the install phase",
        BuildErrorClassifier.phase(of: ansaLocked).rawValue, contains: "Install")
 expect("_template's \"→ Installing to device\" is the install phase",

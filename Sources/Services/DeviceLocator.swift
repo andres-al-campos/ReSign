@@ -47,6 +47,16 @@ enum DeviceLocator {
         await run(["xcrun", "devicectl", "device", "info", "details", "--device", id, "--timeout", "10"]).exitCode == 0
     }
 
+    /// Whether the phone is unlocked right now. False too when it doesn't say,
+    /// so a build waiting on the unlock keeps waiting. Takes ~0.4s.
+    static func isUnlocked(_ id: String) async -> Bool {
+        let result = await run(["xcrun", "devicectl", "device", "info", "lockState", "--device", id, "--timeout", "10", "--json-output", "-"])
+        guard result.exitCode == 0, let start = result.output.firstIndex(of: "{"),
+              let json = try? JSONSerialization.jsonObject(with: Data(result.output[start...].utf8)) as? [String: Any],
+              let state = json["result"] as? [String: Any] else { return false }
+        return state["passcodeRequired"] as? Bool == false
+    }
+
     /// The phone's iOS version, e.g. "27.0.1", or nil when it doesn't answer.
     static func osVersion(_ id: String) async -> String? {
         let result = await run(["xcrun", "devicectl", "device", "info", "details", "--device", id, "--timeout", "10", "--json-output", "-"])
