@@ -627,40 +627,42 @@ private struct SettingsPanel: View {
                     }
                 }
 
-                Divider()
+                if devices.count > 1 {
+                    Divider()
 
-                // Device picker
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text("Install Device")
-                            .font(.caption.bold())
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        if isLoadingDevices {
-                            // Same 28pt box as the refresh button it replaces,
-                            // or the row's height changes when loading ends.
-                            ProgressView()
-                                .scaleEffect(0.5)
-                                .frame(width: 28, height: 28)
-                        } else {
-                            HeaderButton(icon: "arrow.clockwise", help: "Refresh devices") {
-                                Task { await refreshDevices() }
+                    // Device picker. With one iPhone there's nothing to choose.
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("Install Device")
+                                .font(.caption.bold())
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            if isLoadingDevices {
+                                // Same 28pt box as the refresh button it replaces,
+                                // or the row's height changes when loading ends.
+                                ProgressView()
+                                    .scaleEffect(0.5)
+                                    .frame(width: 28, height: 28)
+                            } else {
+                                HeaderButton(icon: "arrow.clockwise", help: "Refresh devices") {
+                                    Task { await refreshDevices() }
+                                }
                             }
                         }
-                    }
 
-                    Picker("", selection: $selectedDeviceID) {
-                        Text("Automatic")
-                            .tag("")
+                        Picker("", selection: $selectedDeviceID) {
+                            Text("Automatic")
+                                .tag("")
 
-                        ForEach(devices) { device in
-                            Text("\(device.name)")
-                                .tag(device.id)
+                            ForEach(devices) { device in
+                                Text("\(device.name)")
+                                    .tag(device.id)
+                            }
                         }
+                        .labelsHidden()
+                        .pickerStyle(.radioGroup)
+                        .controlSize(.small)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.radioGroup)
-                    .controlSize(.small)
                 }
             }
             .padding(12)

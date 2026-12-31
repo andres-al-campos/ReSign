@@ -1,15 +1,16 @@
 # Settings
 
-Updated 2026-10-25 11:38, at 1.6.
+Updated 2026-12-31 16:10, at 1.9.
 
 The gear in the popup's header opens settings: launch at login, the folder
-ReSign scans for projects, and which iPhone to install to.
+ReSign scans for projects, and which iPhone to install to if there are several.
 
 ## Sub-features
 
 - **Launch at login.** A switch; the choice survives reinstalls.
 - **Scan path.** Change opens a folder picker; the project list re-scans.
-- **Install device.** Automatic, or one of the iPhones devicectl lists. The
+- **Install device.** Hidden while devicectl lists one iPhone, since there's
+  nothing to choose. With more: automatic, or one of them. The
   refresh button re-reads the list; a spinner shows in its place meanwhile.
 
 ## How to get to it
