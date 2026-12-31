@@ -192,11 +192,6 @@ struct MenuBarView: View {
             // Only one card open at a time.
             onSwipeChanged: { open in swipedID = open ? project.id : nil }
         )
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: CardHeightKey.self, value: proxy.size.height)
-            }
-        )
     }
 }
 
@@ -216,16 +211,13 @@ private struct RowHeightKey: PreferenceKey {
     }
 }
 
-// Measures a single collapsed card so the viewport can be sized to show three
-// of them — matching the free-provisioning limit of 3 apps per device.
+// The tallest collapsed card, so the viewport can be sized to show three of
+// them — matching the free-provisioning limit of 3 apps per device. Rows differ
+// by a point with their text, so the shortest would leave the list scrolling.
 private struct CardHeightKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        // Smallest non-zero: an expanded card carries its log pane and would
-        // otherwise inflate the estimate.
-        let next = nextValue()
-        guard next > 0 else { return }
-        value = value == 0 ? next : min(value, next)
+        value = max(value, nextValue())
     }
 }
 
@@ -288,7 +280,13 @@ private struct ProjectCardRow: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Measured without the log, which would inflate the card height.
             swipeRow
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: CardHeightKey.self, value: proxy.size.height)
+                    }
+                )
             expandedLog
         }
     }
@@ -322,7 +320,9 @@ private struct ProjectCardRow: View {
         }
         .frame(height: rowHeight)
         .clipped()
-        .onPreferenceChange(RowHeightKey.self) { if $0 > 0 { rowHeight = $0 } }
+        // Keeps its tallest: text with a "·" measures a point taller, and the
+        // popup would resize by that point as a build changes the line.
+        .onPreferenceChange(RowHeightKey.self) { rowHeight = max(rowHeight, $0) }
         .gesture(swipeGesture)
         .onChange(of: isSwiped) { _, swiped in
             // Only react when the parent disagrees with where we already are —

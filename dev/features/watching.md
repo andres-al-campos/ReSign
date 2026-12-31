@@ -1,6 +1,6 @@
 # Watching projects
 
-Updated 2026-12-20 20:22, at 1.8.
+Updated 2026-12-31 16:16, at 1.9.
 
 ReSign lists every iOS project under the folder picked in Settings and keeps
 each one rebuilding, wherever it sits under that folder.
@@ -30,6 +30,9 @@ observes that the next build uses the new path with the history kept.
 list, and observes that it opens with nothing focused each time, so no focus ring shows
 before a key is pressed, while Tab's key view step still reaches a control. A real Tab is by
 hand: the drive's window can't become key.
+
+`./build.sh drive popup-height` renders it with three apps through a build that starts, fails and
+succeeds, and observes that the popup keeps one height and never scrolls.
 
 ## Gotchas
 
