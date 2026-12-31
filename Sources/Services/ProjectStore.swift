@@ -10,6 +10,9 @@ final class ProjectStore {
     private(set) var globalProblems: [GlobalProblem] = []
     /// Whether the signed-out banner should also turn the menu bar icon red.
     private(set) var signedOutNeedsAttention = false
+    /// A folder was just picked and its projects haven't been shown yet. The list
+    /// drops them in once; kept here because the popup can close behind the picker.
+    private(set) var hasUnseenFolder = false
 
     private let storeURL: URL
     private let defaults: UserDefaults
@@ -39,6 +42,14 @@ final class ProjectStore {
         try? refresh()
         return projects.first { $0.id == id }
     }
+
+    func setScanFolder(_ folder: URL) {
+        defaults.set(folder.path, forKey: "scanPath")
+        hasUnseenFolder = true
+        try? refresh()
+    }
+
+    func folderSeen() { hasUnseenFolder = false }
 
     /// Re-scans for projects, merging new ones in and preserving existing state.
     func refresh() throws {

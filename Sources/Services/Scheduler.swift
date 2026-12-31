@@ -133,6 +133,12 @@ final class Scheduler {
         }
     }
 
+    /// The folder picked in Settings. Its projects come due now, not at the next check.
+    func setScanFolder(_ folder: URL) {
+        store?.setScanFolder(folder)
+        checkNow()
+    }
+
     func cancelBuild(for id: UUID) {
         guard let task = inFlight.removeValue(forKey: id) else { return }
         task.cancel()

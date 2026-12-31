@@ -1,6 +1,6 @@
 # ReSign features
 
-Updated 2026-12-11 15:38, at 1.8.
+Updated 2026-12-31 17:40, at 1.9.
 
 What a user can do with ReSign, how to reach it, and how to drive it. Read
 this before adding anything: if it's already here, extend it instead of
@@ -12,7 +12,7 @@ This map is partial. It grows one feature at a time, as each is changed.
 |---|---|---|---|
 | Build failure messages | [build-errors.md](build-errors.md) | macOS | Yes |
 | Problems that block every project | [global-problems.md](global-problems.md) | macOS | Partly |
-| Settings | [settings.md](settings.md) | macOS | No check yet |
+| Settings | [settings.md](settings.md) | macOS | Partly |
 | Watching projects | [watching.md](watching.md) | macOS | Yes |
 | Rebuild after Xcode sign-in | [xcode-sign-in.md](xcode-sign-in.md) | macOS | Partly |
 

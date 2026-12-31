@@ -55,7 +55,7 @@ struct MenuBarView: View {
             }
 
             if showSettings {
-                SettingsPanel()
+                SettingsPanel(onFolderPicked: scheduler.setScanFolder)
             } else {
                 projectList
             }
@@ -116,9 +116,12 @@ struct MenuBarView: View {
                     if !hidden.isEmpty {
                         sectionHeader("Watching (\(active.count))")
                     }
-                    ForEach(active) { project in
-                        card(for: project, log: allLogs[project.id])
-                        Divider()
+                    ForEach(Array(active.enumerated()), id: \.element.id) { index, project in
+                        VStack(spacing: 0) {
+                            card(for: project, log: allLogs[project.id])
+                            Divider()
+                        }
+                        .modifier(DropIn(index: index, of: active.count, plays: store.hasUnseenFolder))
                     }
                     if !hidden.isEmpty {
                         sectionHeader("Ignored (\(hidden.count))")
@@ -141,6 +144,7 @@ struct MenuBarView: View {
             .onPreferenceChange(ContentHeightKey.self) { projectListContentHeight = $0 }
             .onPreferenceChange(CardHeightKey.self) { cardHeight = $0 }
             .onPreferenceChange(HeaderHeightKey.self) { headerHeight = $0 }
+            .onAppear { store.folderSeen() }
         }
     }
 
@@ -192,6 +196,30 @@ struct MenuBarView: View {
             // Only one card open at a time.
             onSwipeChanged: { open in swipedID = open ? project.id : nil }
         )
+    }
+}
+
+/// Fades and slides a row down into place, each a little after the one above.
+/// Whether it plays is read once, when the row first appears.
+private struct DropIn: ViewModifier {
+    let delay: Double
+    @State private var shown: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(index: Int, of count: Int, plays: Bool) {
+        // The last row starts by 0.6s and takes 0.4s, so a long list still ends within a second.
+        delay = Double(index) * min(0.2, 0.6 / Double(max(count - 1, 1)))
+        _shown = State(initialValue: !plays)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : -10)
+            .onAppear {
+                guard !shown else { return }
+                withAnimation(.easeOut(duration: 0.4).delay(delay)) { shown = true }
+            }
     }
 }
 
@@ -565,7 +593,7 @@ private struct HoverButton: View {
 // MARK: - Settings Panel
 
 private struct SettingsPanel: View {
-    @Environment(ProjectStore.self) private var store
+    let onFolderPicked: (URL) -> Void
     @AppStorage("scanPath") private var scanPath = ""
     @AppStorage("selectedDeviceID") private var selectedDeviceID = ""
     // Both start from the last time the panel was open. Starting from empty
@@ -692,8 +720,7 @@ private struct SettingsPanel: View {
         panel.prompt = "Select"
 
         if panel.runModal() == .OK, let url = panel.url {
-            scanPath = url.path
-            try? store.refresh()
+            onFolderPicked(url)
         }
     }
 

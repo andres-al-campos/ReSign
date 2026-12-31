@@ -1,6 +1,6 @@
 # Settings
 
-Updated 2026-12-31 16:10, at 1.9.
+Updated 2026-12-31 17:40, at 1.9.
 
 The gear in the popup's header opens settings: launch at login, the folder
 ReSign scans for projects, and which iPhone to install to if there are several.
@@ -8,7 +8,8 @@ ReSign scans for projects, and which iPhone to install to if there are several.
 ## Sub-features
 
 - **Launch at login.** A switch; the choice survives reinstalls.
-- **Scan path.** Change opens a folder picker; the project list re-scans.
+- **Scan path.** Change opens a folder picker. The projects in it start building
+  right away, and drop into the list one after another the first time it shows.
 - **Install device.** Hidden while devicectl lists one iPhone, since there's
   nothing to choose. With more: automatic, or one of them. The
   refresh button re-reads the list; a spinner shows in its place meanwhile.
@@ -19,7 +20,10 @@ Click the menu bar icon, then the gear. The arrow goes back to projects.
 
 ## Driving it
 
-No check yet. It's all SwiftUI in the popup, and ReSign has no UI test target.
+`./build.sh drive folder-picked` picks a scratch folder of three projects, and observes
+that the rows drop in one after another once and not on the next open, and that the
+projects build without waiting for the next check. The folder picker itself, launch at
+login and the device list have no check: ReSign has no UI test target.
 
 Last seen by hand: 2026-10-21. Opening settings resizes the popup once.
 
