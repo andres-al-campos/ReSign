@@ -55,7 +55,18 @@ struct MenuBarView: View {
             }
 
             if showSettings {
-                SettingsPanel(onFolderPicked: scheduler.setScanFolder)
+                SettingsPanel { folder in
+                    scheduler.setScanFolder(folder)
+                    // Nothing builds until the user chooses, so show the choice.
+                    if !store.awaitingChoice.isEmpty {
+                        withAnimation(.easeInOut(duration: 0.15)) { showSettings = false }
+                    }
+                }
+            } else if !store.awaitingChoice.isEmpty {
+                ProjectChooser(projects: store.awaitingChoice, dropsIn: store.hasUnseenFolder) { chosen in
+                    withAnimation(.easeOut(duration: 0.2)) { scheduler.choose(chosen) }
+                }
+                .onAppear { store.folderSeen() }
             } else {
                 projectList
             }
@@ -196,6 +207,65 @@ struct MenuBarView: View {
             // Only one card open at a time.
             onSwipeChanged: { open in swipedID = open ? project.id : nil }
         )
+    }
+}
+
+/// Asks which of a folder's apps to watch, when there are too many to start them all.
+private struct ProjectChooser: View {
+    let projects: [ManagedProject]
+    let dropsIn: Bool
+    let onChoose: (Set<UUID>) -> Void
+    @State private var chosen: Set<UUID> = []
+
+    private static let rowHeight: CGFloat = 28
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Which apps should ReSign keep up to date?")
+                    .font(.system(size: 12, weight: .semibold))
+                Text("A free Apple account fits 3 on your iPhone. The rest go to Ignored, where you can turn them on later.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(projects.enumerated()), id: \.element.id) { index, project in
+                        Toggle(isOn: binding(project.id)) {
+                            Text(project.name)
+                                .font(.system(size: 13))
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .toggleStyle(.checkbox)
+                        .help(project.projectPath.deletingLastPathComponent().path)
+                        .padding(.horizontal, 14)
+                        .frame(height: Self.rowHeight)
+                        .modifier(DropIn(index: index, of: projects.count, plays: dropsIn))
+                    }
+                }
+            }
+            // Half a row past the seventh shows there is more to scroll to.
+            .frame(height: Self.rowHeight * min(CGFloat(projects.count), 7.5))
+
+            Button { onChoose(chosen) } label: {
+                Text(chosen.isEmpty ? "Ignore All" : "Watch \(chosen.count) App\(chosen.count == 1 ? "" : "s")")
+                    .frame(maxWidth: .infinity)
+            }
+            .controlSize(.large)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+        }
+    }
+
+    private func binding(_ id: UUID) -> Binding<Bool> {
+        Binding(get: { chosen.contains(id) },
+                set: { if $0 { chosen.insert(id) } else { chosen.remove(id) } })
     }
 }
 

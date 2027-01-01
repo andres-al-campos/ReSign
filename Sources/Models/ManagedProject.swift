@@ -16,6 +16,13 @@ struct ManagedProject: Identifiable, Codable {
     /// Ignored by the user: skipped by automatic rebuilds, still buildable on
     /// demand via Rebuild. Defaults false so existing projects.json decodes.
     var isHidden: Bool = false
+    /// Found in a folder with too many new apps to just start building: waits for
+    /// the user to choose. Optional because a projects.json saved before this
+    /// existed has no such key, and a missing non-optional one fails the whole file.
+    var awaitsChoice: Bool?
+
+    /// Rebuilt automatically, and counted in what the menu bar icon reports.
+    var isWatched: Bool { !isHidden && awaitsChoice != true }
 
     var nextDueAt: Date? {
         if let profileExpiresAt {
@@ -67,6 +74,6 @@ struct ManagedProject: Identifiable, Codable {
     // they're transient and must not survive a restart. isHidden must.
     enum CodingKeys: String, CodingKey {
         case id, name, projectPath, lastBuiltAt, lastError, profileExpiresAt, stuckOnOldProfile
-        case isHidden
+        case isHidden, awaitsChoice
     }
 }

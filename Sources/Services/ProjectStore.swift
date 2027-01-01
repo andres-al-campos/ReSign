@@ -46,7 +46,27 @@ final class ProjectStore {
     func setScanFolder(_ folder: URL) {
         defaults.set(folder.path, forKey: "scanPath")
         hasUnseenFolder = true
+        let known = Set(projects.map(\.id))
         try? refresh()
+        let new = projects.filter { !known.contains($0.id) }
+        // A free Apple account fits three apps on a phone, so more than that
+        // can't all be wanted there. Ask instead of installing every one.
+        guard new.count > 3 else { return }
+        for project in new { update(id: project.id) { $0.awaitsChoice = true } }
+        save()
+    }
+
+    var awaitingChoice: [ManagedProject] { projects.filter { $0.awaitsChoice == true } }
+
+    /// The user's answer: the chosen projects are watched, the rest ignored.
+    func choose(_ chosen: Set<UUID>) {
+        for project in awaitingChoice {
+            update(id: project.id) {
+                $0.awaitsChoice = nil
+                $0.isHidden = !chosen.contains(project.id)
+            }
+        }
+        save()
     }
 
     func folderSeen() { hasUnseenFolder = false }

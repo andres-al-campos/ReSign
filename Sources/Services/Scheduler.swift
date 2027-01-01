@@ -133,9 +133,15 @@ final class Scheduler {
         }
     }
 
-    /// The folder picked in Settings. Its projects come due now, not at the next check.
+    /// The folder picked in Settings. Its projects come due now, not at the next
+    /// check, unless there are so many that the user has to choose first.
     func setScanFolder(_ folder: URL) {
         store?.setScanFolder(folder)
+        checkNow()
+    }
+
+    func choose(_ chosen: Set<UUID>) {
+        store?.choose(chosen)
         checkNow()
     }
 
@@ -191,7 +197,7 @@ final class Scheduler {
         // Projects waiting on the phone are rebuilt when it answers; retrying
         // them here would only repeat the "not reachable" notification.
         let due = store.projects.filter {
-            $0.isDue && !$0.isBuilding && !$0.isHidden
+            $0.isDue && !$0.isBuilding && $0.isWatched
                 && !waitingOnPhone.contains($0.id) && !waitingOnUnlock.contains($0.id)
         }
         for project in due {
@@ -208,7 +214,7 @@ final class Scheduler {
     private func scheduleNextCheck() {
         timer?.invalidate()
         let next = store?.projects
-            .filter { !$0.isHidden && $0.lastError == nil }
+            .filter { $0.isWatched && $0.lastError == nil }
             .compactMap(\.nextDueAt)
             .min()
         let untilNext = next?.timeIntervalSinceNow ?? .infinity
@@ -373,7 +379,7 @@ final class Scheduler {
             toRetry.formUnion(waitingOnUnlock)
             waitingOnUnlock.removeAll()
         }
-        for id in toRetry where store?.projects.first(where: { $0.id == id })?.isHidden != true {
+        for id in toRetry where store?.projects.first(where: { $0.id == id })?.isWatched == true {
             await buildProject(id: id)
         }
         return waitingOnUnlock.isEmpty
@@ -428,7 +434,7 @@ final class Scheduler {
         SignInRecorder.noticeAccounts(SigningStatus.xcodeAccountIDs())
         if case .signedOut = current {
             // An ignored project doesn't count: it must not keep the icon red.
-            let watched = store?.projects.filter { !$0.isHidden } ?? []
+            let watched = store?.projects.filter(\.isWatched) ?? []
             let needsAttention = SignedOutAlert.needsAttention(
                 signedOut: true,
                 waitingBuilds: watched.filter { pendingRetry.contains($0.id) }.count,
@@ -449,7 +455,7 @@ final class Scheduler {
         let toRetry = pendingRetry
         pendingRetry.removeAll()
         for id in toRetry {
-            guard store?.projects.first(where: { $0.id == id })?.isHidden != true else { continue }
+            guard store?.projects.first(where: { $0.id == id })?.isWatched == true else { continue }
             Task { await self.buildProject(id: id) }
         }
     }

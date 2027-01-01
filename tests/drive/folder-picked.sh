@@ -1,5 +1,6 @@
 #!/bin/bash
-# Feature check: picking a folder builds its projects right away and drops them into the list once
+# Feature check: picking a folder builds its projects right away and drops them into the list once,
+# and one with more than three new projects asks which to watch before building any
 # (dev/features/settings.md). Runs the real popup, scheduler and build runner with a home, projects and
 # defaults of their own, against a stand-in `xcrun` with an unlocked phone.
 set -euo pipefail
@@ -23,16 +24,17 @@ case "$*" in
     *show-sdk-version*) echo 27.0 ;;
 esac
 EOF
-for name in One Two Three; do
-    mkdir -p "$tmp/scan/$name/$name.xcodeproj"
-    echo 'SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; TARGETED_DEVICE_FAMILY = "1";' > "$tmp/scan/$name/$name.xcodeproj/project.pbxproj"
-    cat > "$tmp/scan/$name/build.sh" <<EOF
+for path in scan/One scan/Two scan/Three many/A many/B many/C many/D many/E; do
+    name=$(basename "$path")
+    mkdir -p "$tmp/$path/$name.xcodeproj"
+    echo 'SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; TARGETED_DEVICE_FAMILY = "1";' > "$tmp/$path/$name.xcodeproj/project.pbxproj"
+    cat > "$tmp/$path/build.sh" <<EOF
 #!/bin/bash
 cd "\$(dirname "\$0")"; mkdir -p build/$name.app; touch build/$name.app/embedded.mobileprovision
 echo "→ Installing to device FAKE"
 xcrun devicectl device install app --device FAKE build/$name.app 2>&1
 EOF
-    chmod +x "$tmp/scan/$name/build.sh"
+    chmod +x "$tmp/$path/build.sh"
 done
 chmod +x "$tmp/bin/xcrun"
 

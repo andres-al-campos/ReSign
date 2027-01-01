@@ -40,7 +40,7 @@ struct StatusIconView: View {
         // Everything else reflects watched projects only. Ignoring a project is
         // how you say "stop telling me about this one", so it must not keep the
         // icon red or orange forever.
-        let active = store.projects.filter { !$0.isHidden }
+        let active = store.projects.filter(\.isWatched)
         if store.signedOutNeedsAttention || store.globalProblems.contains(where: { $0 != .signedOut }) { return .attention }
         if active.contains(where: { $0.lastError != nil }) { return .attention }
         if active.contains(where: { $0.isExpired }) { return .expired }
