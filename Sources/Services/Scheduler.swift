@@ -135,8 +135,8 @@ final class Scheduler {
 
     /// The folder picked in Settings. Its projects come due now, not at the next
     /// check, unless there are so many that the user has to choose first.
-    func setScanFolder(_ folder: URL) {
-        store?.setScanFolder(folder)
+    func setScanFolder(_ folder: URL, paidAccount: Bool = SigningStatus.hasPaidAccount()) {
+        store?.setScanFolder(folder, paidAccount: paidAccount)
         checkNow()
     }
 

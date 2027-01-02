@@ -63,7 +63,7 @@ Task { @MainActor in
     let asking = Scheduler()
     asking.start(store: many, notifications: notifications, logStore: logs)
     try? await Task.sleep(for: .seconds(1))
-    asking.setScanFolder(dir.appendingPathComponent("many"))
+    asking.setScanFolder(dir.appendingPathComponent("many"), paidAccount: false)
     let w = NSWindow(contentRect: NSRect(x: -8000, y: 100, width: 300, height: 340), styleMask: [.titled], backing: .buffered, defer: false)
     let view = NSHostingView(rootView: VStack(spacing: 0) { MenuBarView(scheduler: asking); Spacer(minLength: 0) }.environment(many).environment(logs).environment(\.colorScheme, .dark))
     w.appearance = NSAppearance(named: .darkAqua); w.contentView = view; w.orderBack(nil)
@@ -97,6 +97,18 @@ Task { @MainActor in
     guard many.awaitingChoice.isEmpty else { fail("clicking two apps and the button didn't answer the question; if the chooser's layout changed, update where the drive clicks") }
     let built = Set(many.projects.filter { $0.lastBuiltAt != nil }.map(\.name)), ignored = many.projects.filter(\.isHidden).count
     guard built == picked, ignored == 3 else { fail("chose \(picked.sorted()), but built \(built.sorted()) and ignored \(ignored)") }
+
+    // A paid account has no 3-app limit, so there is nothing to choose.
+    let suite5 = "resign-folder-picked-\(UUID())", defaults5 = UserDefaults(suiteName: suite5)!
+    let paid = ProjectStore(storeURL: dir.appendingPathComponent("paid.json"), defaults: defaults5)
+    paid.setScanFolder(dir.appendingPathComponent("many"), paidAccount: true)
+    defaults5.removePersistentDomain(forName: suite5)
+    guard paid.projects.filter(\.isWatched).count == 5 else { fail("a paid account should watch all 5 apps without asking") }
+    // Shaped like Xcode 27.1's IDEProvisioningTeamByIdentifier, read with a free account.
+    func teams(_ free: Any...) -> [String: Any] { ["account": free.map { ["teamType": "x", "isFreeProvisioningTeam": $0] }] }
+    guard SigningStatus.allPaid(teamsByAccount: teams(false)), !SigningStatus.allPaid(teamsByAccount: teams(true)),
+          !SigningStatus.allPaid(teamsByAccount: teams(false, true)), !SigningStatus.allPaid(teamsByAccount: nil),
+          !SigningStatus.allPaid(teamsByAccount: ["account": [["teamType": "x"]]]) else { fail("SigningStatus.allPaid misreads a team list; a free, mixed or unknown one has to ask") }
 
     // A projects.json from before the question existed has no awaitsChoice key.
     var old = try! JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("build.json"))) as! [[String: Any]]

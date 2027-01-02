@@ -1,6 +1,6 @@
 # Settings
 
-Updated 2026-12-31 21:02, at 1.9.
+Updated 2027-01-01 23:08, at 1.9.
 
 The gear in the popup's header opens settings: launch at login, the folder
 ReSign scans for projects, and which iPhone to install to if there are several.
@@ -10,9 +10,11 @@ ReSign scans for projects, and which iPhone to install to if there are several.
 - **Launch at login.** A switch; the choice survives reinstalls.
 - **Scan path.** Change opens a folder picker. The projects in it start building
   right away, and drop into the list one after another the first time it shows.
-- **Choosing from a big folder.** When more than three apps in the folder are new, the
+- **Choosing from a big folder.** On a free Apple account, when more than three apps in the folder are new, the
   popup asks which to keep up to date, and none of them builds until it's answered. The
   rest go to Ignored. Apps added to the folder later don't ask.
+  Xcode says whether the account is free. A paid one has no such limit, so everything starts;
+  when Xcode doesn't say, ReSign asks.
 - **Install device.** Hidden while devicectl lists one iPhone, since there's
   nothing to choose. With more: automatic, or one of them. The
   refresh button re-reads the list; a spinner shows in its place meanwhile.

@@ -43,7 +43,7 @@ final class ProjectStore {
         return projects.first { $0.id == id }
     }
 
-    func setScanFolder(_ folder: URL) {
+    func setScanFolder(_ folder: URL, paidAccount: Bool = SigningStatus.hasPaidAccount()) {
         defaults.set(folder.path, forKey: "scanPath")
         hasUnseenFolder = true
         let known = Set(projects.map(\.id))
@@ -51,7 +51,7 @@ final class ProjectStore {
         let new = projects.filter { !known.contains($0.id) }
         // A free Apple account fits three apps on a phone, so more than that
         // can't all be wanted there. Ask instead of installing every one.
-        guard new.count > 3 else { return }
+        guard new.count > 3, !paidAccount else { return }
         for project in new { update(id: project.id) { $0.awaitsChoice = true } }
         save()
     }

@@ -63,7 +63,7 @@ Sideloaded apps stop opening when their signature runs out. ReSign watches your 
 
 1. Download the DMG from the [latest release](https://github.com/andres-al-campos/ReSign/releases/latest) and drag ReSign into Applications.
 2. Open it. macOS will block it the first time, because ReSign isn't notarized: that takes a paid Apple developer account. To open it anyway, click **Done**, go to System Settings → Privacy & Security, scroll down to Security, and click **Open Anyway**. The button stays there for about an hour after you try to open the app. You only do this once per download. If you'd rather not, build it from source (Option 2).
-3. Click the menu bar icon, then the gear, and pick your projects folder. If it holds more than three apps, tick the ones to keep up to date.
+3. Click the menu bar icon, then the gear, and pick your projects folder. On a free account, if it holds more than three apps, tick the ones to keep up to date.
 
 ### Option 2: build from source
 

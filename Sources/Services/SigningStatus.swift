@@ -64,6 +64,20 @@ enum SigningStatus {
         xcodeAccounts()?.compactMap { ($0 as? [String: Any])?["identifier"] as? String }
     }
 
+    /// Whether every team Xcode knows is a paid one, which has no 3-app limit.
+    /// A missing or unfamiliar list counts as free, so ReSign asks rather than
+    /// installing a whole folder.
+    static func hasPaidAccount() -> Bool {
+        let domain = "com.apple.dt.Xcode" as CFString
+        CFPreferencesAppSynchronize(domain)
+        return allPaid(teamsByAccount: CFPreferencesCopyAppValue("IDEProvisioningTeamByIdentifier" as CFString, domain))
+    }
+
+    static func allPaid(teamsByAccount: Any?) -> Bool {
+        let teams = (teamsByAccount as? [String: [[String: Any]]] ?? [:]).values.joined()
+        return !teams.isEmpty && teams.allSatisfy { $0["isFreeProvisioningTeam"] as? Bool == false }
+    }
+
     private static func xcodeAccounts() -> [Any]? {
         let domain = "com.apple.dt.Xcode" as CFString
         // Pick up Xcode's writes made since ReSign launched.
